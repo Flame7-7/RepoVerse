@@ -1,0 +1,17 @@
+name: Feature request
+description: Describe an improvement to the repository exploration workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem you want to solve
+      description: Describe the kind of repository or workflow where it comes up.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible issue in ingestion, analysis, or exploration.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a public GitHub repository and any relevant file path.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, OS, and RepoVerse version
+  - type: textarea
+    id: details
+    attributes:
+      label: Errors or screenshots
+      description: Omit credentials and private repository data.

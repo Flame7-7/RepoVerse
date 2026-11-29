@@ -1,0 +1,37 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      REDIS_URL: ${REDIS_URL:-}
+      MAX_FILES: ${MAX_FILES:-3500}
+      MAX_TREE_DEPTH: ${MAX_TREE_DEPTH:-25}
+      MAX_SOURCE_BYTES: ${MAX_SOURCE_BYTES:-160000}
+      MAX_ANALYSIS_BYTES: ${MAX_ANALYSIS_BYTES:-8000000}
+      ANONYMOUS_ANALYSIS_FILES: ${ANONYMOUS_ANALYSIS_FILES:-24}
+      AUTHENTICATED_ANALYSIS_FILES: ${AUTHENTICATED_ANALYSIS_FILES:-160}
+      CACHE_SECONDS: ${CACHE_SECONDS:-900}
+      REQUEST_SECONDS: ${REQUEST_SECONDS:-9}
+      ANALYSIS_SECONDS: ${ANALYSIS_SECONDS:-30}
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
