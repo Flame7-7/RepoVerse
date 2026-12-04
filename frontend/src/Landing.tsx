@@ -20,13 +20,14 @@ const stars = Array.from({ length: 94 }, (_, index) => {
   }
 })
 
-export function Landing({ onExplore, loading, error, onCancel }: {
+export function Landing({ onExplore, loading, error, onCancel, initialInput = '' }: {
   onExplore: (input: string) => void
   loading: boolean
   error: string | null
   onCancel: () => void
+  initialInput?: string
 }) {
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(initialInput)
   const field = useRef<HTMLInputElement>(null)
   const reducedMotion = useReducedMotion()
   useEffect(() => {

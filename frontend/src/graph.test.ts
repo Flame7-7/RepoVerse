@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeInput, type GraphNode } from './api'
-import { bodyLayout, edgesInScope, indexGraph, mergeEdges, scopedChildren, searchNodes } from './graph'
+import { bodyLayout, edgesInScope, indexGraph, locateFile, mergeEdges, scopedChildren, searchNodes } from './graph'
 import { useNavigation } from './navigation'
 
 const root: GraphNode = { id: '', parent_id: null, path: '', name: 'solar', kind: 'repository', size: 400, language: null, analysis: 'unsupported' }
@@ -26,6 +26,15 @@ describe('graph navigation', () => {
   it('searches paths and ranks filename matches first', () => {
     expect(searchNodes(nodes, ' FLIGHT ')).toEqual([code])
     expect(searchNodes(nodes, 'src').map(({ id }) => id)).toEqual(['src', code.id])
+  })
+  it('opens a deep-linked file on the correct directory page', () => {
+    const files = Array.from({ length: 32 }, (_, index) => {
+      const name = `file-${String(index).padStart(2, '0')}.ts`
+      return { ...code, name, id: `src/${name}`, path: `src/${name}` }
+    })
+    const index = indexGraph([root, src, ...files])
+    expect(locateFile(index, files[31], '')).toEqual({ scope: 'src', language: '', page: 1 })
+    expect(locateFile(index, files[31], 'Markdown')).toEqual({ scope: 'src', language: '', page: 1 })
   })
   it('projects links onto visible directory ancestors without duplicates or self-loops', () => {
     expect(edgesInScope([

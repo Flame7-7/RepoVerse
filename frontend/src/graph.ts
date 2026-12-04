@@ -67,6 +67,14 @@ export function scopedChildren(index: GraphIndex, scope: string, language: strin
     : index.branchLanguages.get(node.id)?.has(language))
 }
 
+export function locateFile(index: GraphIndex, file: GraphNode, language: string) {
+  const scope = file.parent_id ?? ''
+  const filter = language === file.language ? language : ''
+  const siblings = scopedChildren(index, scope, filter)
+  const position = siblings.findIndex((node) => node.id === file.id)
+  return { scope, language: filter, page: Math.floor(Math.max(0, position) / PAGE_SIZE) }
+}
+
 export function searchNodes(nodes: GraphNode[], value: string) {
   const query = value.trim().toLowerCase()
   if (!query) return []

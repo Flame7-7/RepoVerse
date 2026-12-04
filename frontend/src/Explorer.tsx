@@ -7,10 +7,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { describeError, fetchAnalysis, fetchSource, type Analysis, type FileSource, type Graph, type GraphNode } from './api'
 import { BeginnerGuide } from './BeginnerGuide'
 import { GraphView } from './GraphView'
-import { bodyLayout, edgesInScope, graphDegree, indexGraph, mergeEdges, nodeColor, PAGE_SIZE, scopedChildren, searchNodes } from './graph'
+import { bodyLayout, edgesInScope, graphDegree, locateFile, mergeEdges, nodeColor, PAGE_SIZE, scopedChildren, searchNodes, type GraphIndex } from './graph'
 import { Inspector } from './Inspector'
 import { useNavigation } from './navigation'
 import { RenderBoundary } from './RenderBoundary'
+import { CopyViewLink } from './CopyViewLink'
+import { sharedUrl } from './shareLink'
 
 export const preloadUniverse = () => import('./Universe')
 const Universe = lazy(preloadUniverse)
@@ -58,14 +60,14 @@ function FileSearch({ nodes, open }: { nodes: GraphNode[]; open: (id: string) =>
   </div>
 }
 
-export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }: {
+export function Explorer({ graph, url, index, missingPath, onHome, beginnerMode, onToggleBeginner }: {
   graph: Graph; url: string; onHome: () => void
+  index: GraphIndex; missingPath: boolean
   beginnerMode: boolean; onToggleBeginner: () => void
 }) {
   const repository = graph.repository
   const navigation = useNavigation()
   const { scope, selected, page, language, view, connections } = navigation
-  const index = useMemo(() => indexGraph(graph.nodes), [graph.nodes])
   const reducedMotion = useReducedMotion() ?? false
   const [webgl, setWebgl] = useState(supports3D)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
@@ -75,6 +77,7 @@ export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }:
   const [fileResult, setFileResult] = useState<{ path: string; data: FileSource | null; error: string | null } | null>(null)
   const [openedSources, setOpenedSources] = useState<Record<string, FileSource['analysis']>>({})
   const [indexOpen, setIndexOpen] = useState(false)
+  const [showMissingPath, setShowMissingPath] = useState(missingPath)
   const activeScope = index.byId.get(scope) ?? graph.nodes[0]
   const activeFile = selected === null ? undefined : index.byId.get(selected)
   const children = useMemo(() => scopedChildren(index, scope, language), [index, scope, language])
@@ -101,6 +104,15 @@ export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }:
     : result?.data?.analysis
   const pageCount = Math.ceil(children.length / PAGE_SIZE)
   const view3D = view === 'universe' && webgl
+  const link = sharedUrl(window.location.href, {
+    repository: repository.full_name,
+    path: selected ?? scope,
+    view: view3D ? 'universe' : 'graph',
+  })
+
+  useEffect(() => {
+    if (link !== window.location.href) window.history.replaceState(window.history.state, '', link)
+  }, [link])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -136,18 +148,16 @@ export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }:
   const open = useCallback((id: string) => {
     const node = index.byId.get(id)
     if (!node) return
+    setShowMissingPath(false)
     const state = useNavigation.getState()
     if (node.kind !== 'file') {
       const retained = !state.language || index.branchLanguages.get(id)?.has(state.language)
       state.open(id, null, 0, retained ? state.language : '')
       return
     }
-    const parent = node.parent_id ?? ''
-    const filter = state.language && node.language === state.language ? state.language : ''
-    const siblings = scopedChildren(index, parent, filter)
-    const page = Math.floor(Math.max(0, siblings.findIndex((item) => item.id === id)) / PAGE_SIZE)
+    const location = locateFile(index, node, state.language)
     if (state.selected !== id) setFileResult(null)
-    state.open(parent, id, page, filter)
+    state.open(location.scope, id, location.page, location.language)
     setIndexOpen(false)
   }, [index])
 
@@ -166,6 +176,7 @@ export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }:
           <a href={repository.url} target="_blank" rel="noreferrer" title="Open repository on GitHub"><Github size={16} /> {repository.full_name}</a>
           <span title="Default branch"><GitBranch size={13} /> {repository.default_branch}</span>
         </div>
+        <CopyViewLink href={link} />
         <FileSearch nodes={graph.nodes} open={open} />
       </header>
       <div className="workspace-tools">
@@ -201,6 +212,9 @@ export function Explorer({ graph, url, onHome, beginnerMode, onToggleBeginner }:
         </div>
       </div>
       {beginnerMode && <BeginnerGuide view3D={view3D} />}
+      {showMissingPath && <p className="shared-path-notice" role="status">
+        Couldn’t find the linked file or folder. Showing the repository root.
+      </p>}
       <div className="workspace-body">
         <aside className={`directory ${indexOpen ? 'index-open' : ''}`} aria-label="Directory contents">
           <div className="directory-head">

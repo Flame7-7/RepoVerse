@@ -245,6 +245,59 @@ a { text-decoration: none; }
 .repository-title a:hover, .revision-link:hover { color: var(--accent); }
 .repository-title > span { background: #1a1723; border: 1px solid #262232; border-radius: 6px; padding: 2px 6px; color: var(--muted); font: .72rem var(--mono); }
 
+.share-link { position: relative; flex: 0 0 auto; }
+.share-link-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid #3b304b;
+  border-radius: 7px;
+  color: #e0cffa;
+  white-space: nowrap;
+  font-size: .78rem;
+}
+.share-link-button:hover { border-color: #6b528a; background: #282038; }
+.share-link-status, .share-link-manual {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 2;
+  color: #eadcfb;
+  font-size: .79rem;
+}
+.share-link-status span, .share-link-manual {
+  display: block;
+  padding: 7px 9px;
+  border: 1px solid #54416b;
+  border-radius: 7px;
+  background: #1b1426;
+  box-shadow: 0 8px 22px #0007;
+}
+.share-link-status { white-space: nowrap; pointer-events: none; }
+.share-link-manual { width: min(290px, calc(100vw - 20px)); }
+.share-link-manual input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 6px;
+  border: 1px solid #54416b;
+  border-radius: 4px;
+  background: #100c18;
+  color: #f5edff;
+  font: .75rem var(--mono);
+}
+.shared-path-notice {
+  margin: 0;
+  padding: 8px 19px;
+  border-bottom: 1px solid #342642;
+  color: #e5ceff;
+  background: #191224;
+  font-size: .82rem;
+}
+
 .file-search { margin-left: auto; width: min(100%, 315px); position: relative; flex-shrink: 0; }
 .file-search form {
   display: flex;
@@ -699,8 +752,12 @@ button.relationship:hover { color: #f1e1ff; background: #221a2e; }
   .example-links { width: 100%; }
   .workspace-header { min-height: 54px; height: auto; padding: 8px 10px; flex-wrap: wrap; gap: 7px 10px; }
   .file-search { width: 100%; flex-basis: 100%; }
-  .repository-title { padding-left: 9px; max-width: calc(100% - 120px); }
+  .repository-title { padding-left: 9px; max-width: calc(100% - 168px); }
   .repository-title > span { display: none; }
+  .share-link { margin-left: auto; }
+  .share-link-button { width: 36px; padding: 0; }
+  .share-link-button span { display: none; }
+  .shared-path-notice { padding-inline: 10px; }
   .workspace-tools { padding: 6px 9px; gap: 5px; align-items: start; flex-direction: column; }
   .breadcrumbs { width: 100%; }
   .view-actions { max-width: 100%; flex-wrap: wrap; }

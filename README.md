@@ -47,6 +47,10 @@ Open [RepoVerse on localhost:5173](http://localhost:5173). The development proxy
 
 See the [architecture notes](docs/architecture.md) for dependency resolution rules, settings, and sampling limits. See the [demo guide](docs/demo.md) for a recording shot list and screenshot instructions.
 
+## Share a view
+
+Use **Copy link** in the explorer to share the current repository, folder, or file and its 3D or 2D view. A link opens the default branch snapshot available at the time it’s opened. If the linked path is unavailable, RepoVerse opens the repository root and shows a notice.
+
 ## Beginner mode
 
 Turn on **Beginner mode** in the explorer toolbar to learn what the map shows. Open a file and use **Explain** to look up a code term, function, class, or import. You can also select a word or line in **Source** and choose **Explain selection**. When an explanation matches a detected definition or import, it can take you to the original line or linked file.
