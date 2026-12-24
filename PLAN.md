@@ -38,3 +38,11 @@ Live browser checks exercised Python on Click and JavaScript on Express. The Vit
 The explorer has an optional map guide and an Explain tab in the file inspector. Explanations use the glossary and existing parsed imports and definitions. Detected entries link to source lines and resolved internal dependencies. The mode also accepts text selected in the source viewer.
 
 Frontend lint, the production build, and 11 tests passed. Browser checks used the existing API fixture because GitHub rate-limited the live request. The checks covered glossary lookup, source selection, navigation to a detected function and dependency, and the mobile layout.
+
+## Public preview
+
+- [x] Add a reproducible, pinned Click snapshot with source and parser results so the main example opens without a GitHub request.
+- [x] Add a GitHub Pages build that resolves public repository trees in the browser and analyzes Python, JavaScript, and TypeScript with lazily loaded Tree-sitter WebAssembly.
+- [x] Configure the public Pages deployment to build and publish from `main`.
+
+The public preview uses the same graph interfaces and navigation as the self-hosted app. The browser reads at most 24 source files in the background and fetches other files on demand. The self-hosted build uses FastAPI and supports server-side authentication, Redis, and workspace alias resolution.

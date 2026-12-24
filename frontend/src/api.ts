@@ -1,3 +1,5 @@
+import { isClickExample } from './repositoryUrl'
+
 export type AnalysisStatus = 'pending' | 'unsupported' | 'too_large' | 'complete' | 'partial' | 'unavailable'
 
 export interface Repository {
@@ -78,14 +80,44 @@ async function request<T>(endpoint: string, params: Record<string, string>, sign
   return body as T
 }
 
-export const fetchGraph = (url: string, signal: AbortSignal) =>
-  request<Graph>('repository', { url }, signal)
+async function example<T>(resource: string, signal: AbortSignal) {
+  const response = await fetch(`${import.meta.env.BASE_URL}examples/click/${resource}.json`, { signal })
+  if (!response.ok) throw new Error('Could not load the bundled Click example. Try again.')
+  return await response.json() as T
+}
 
-export const fetchAnalysis = (url: string, revision: string, signal: AbortSignal) =>
-  request<Analysis>('analysis', { url, revision }, signal)
+export async function fetchGraph(url: string, signal: AbortSignal) {
+  if (isClickExample(url)) return example<Graph>('graph', signal)
+  if (import.meta.env.VITE_HOSTED_PREVIEW === 'true') {
+    const { openBrowserRepository } = await import('./browserRepository')
+    return openBrowserRepository(url, signal)
+  }
+  return request<Graph>('repository', { url }, signal)
+}
 
-export const fetchSource = (url: string, revision: string, path: string, signal: AbortSignal) =>
-  request<FileSource>('file', { url, revision, path }, signal)
+export async function fetchAnalysis(url: string, revision: string, signal: AbortSignal) {
+  if (isClickExample(url)) return example<Analysis>('analysis', signal)
+  if (import.meta.env.VITE_HOSTED_PREVIEW === 'true') {
+    const { scanBrowserRepository } = await import('./browserRepository')
+    return scanBrowserRepository(url, revision, signal)
+  }
+  return request<Analysis>('analysis', { url, revision }, signal)
+}
+
+let cachedExample: Record<string, FileSource> | undefined
+
+export async function fetchSource(url: string, revision: string, path: string, signal: AbortSignal) {
+  if (isClickExample(url)) {
+    cachedExample ??= await example<Record<string, FileSource>>('sources', signal)
+    if (!Object.hasOwn(cachedExample, path)) throw new Error('Source preview is unavailable in this bundled example.')
+    return cachedExample[path]
+  }
+  if (import.meta.env.VITE_HOSTED_PREVIEW === 'true') {
+    const { inspectBrowserFile } = await import('./browserRepository')
+    return inspectBrowserFile(url, revision, path, signal)
+  }
+  return request<FileSource>('file', { url, revision, path }, signal)
+}
 
 export function describeError(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.'

@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Code2, Command, Github, LoaderCircle, Orbit } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { normalizeInput } from './api'
 import { hash } from './graph'
+import { isClickExample } from './repositoryUrl'
 
 const examples = [
   { repo: 'pallets/click', language: 'Python', color: '#7ccdf7' },
@@ -79,7 +81,7 @@ export function Landing({ onExplore, loading, error, onCancel, initialInput = ''
             </button>
           </div>
           {loading && <div className="launch-state" role="status">
-            Reading the GitHub file tree <button type="button" onClick={onCancel}>Cancel</button>
+            {isClickExample(normalizeInput(input)) ? 'Opening the Click example' : 'Reading the GitHub file tree'} <button type="button" onClick={onCancel}>Cancel</button>
           </div>}
           {error && <p className="launch-error" role="alert">{error}</p>}
         </form>
@@ -88,7 +90,7 @@ export function Landing({ onExplore, loading, error, onCancel, initialInput = ''
           <div className="example-links">
             {examples.map(({ repo, color, language }) => (
               <button key={repo} onClick={() => { setInput(`https://github.com/${repo}`); onExplore(repo) }}
-                disabled={loading} title={language}>
+                disabled={loading} title={repo === 'pallets/click' ? 'Python · bundled example' : language}>
                 <Code2 size={14} style={{ color }} aria-hidden="true" /> {repo}
               </button>
             ))}

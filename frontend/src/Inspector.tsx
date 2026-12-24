@@ -82,10 +82,11 @@ export function Inspector({ node, file, analysis, incoming, loading, error, url,
         <span>{formatSize(node.size)}</span>
         <a href={file?.url ?? url} target="_blank" rel="noreferrer">GitHub <ExternalLink size={12} /></a>
       </div>
-      {(status === 'unsupported' || status === 'partial' || status === 'too_large') && (
+      {(status === 'unsupported' || status === 'partial' || status === 'too_large' || status === 'unavailable') && (
         <p className="analysis-note">
           {status === 'unsupported' ? 'Dependency analysis is unavailable for this file type.'
             : status === 'partial' ? 'Static analysis produced partial results.'
+            : status === 'unavailable' ? 'The source loaded, but static analysis is unavailable.'
             : 'This file exceeds the source preview limit.'}
         </p>
       )}

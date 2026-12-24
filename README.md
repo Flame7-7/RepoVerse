@@ -4,7 +4,7 @@
 
 RepoVerse turns a public GitHub repository into a navigable 3D map. Orbit the repository, enter directory systems, and open files to read syntax-highlighted source and follow imports. The same navigation works in a 2D graph and a keyboard-accessible directory list.
 
-Start with [Click](https://github.com/pallets/click), [Express](https://github.com/expressjs/express), or [Vite](https://github.com/vitejs/vite).
+Open the [live RepoVerse preview](https://flame7-7.github.io/RepoVerse/) and try the bundled Click example or paste a public GitHub repository URL. Click opens from a pinned 8.1.8 snapshot with its dependency graph and source previews, even when GitHub’s API quota runs out. [Try the Click demo](https://flame7-7.github.io/RepoVerse/?repo=pallets%2Fclick)
 
 ## Quick start with Docker
 
@@ -46,6 +46,14 @@ Open [RepoVerse on localhost:5173](http://localhost:5173). The development proxy
 4. The API reuses commit snapshots and blob content through an in-memory cache, or shares those results through Redis. Source is parsed as text and rendered as escaped syntax tokens.
 
 See the [architecture notes](docs/architecture.md) for dependency resolution rules, settings, and sampling limits. See the [demo guide](docs/demo.md) for a recording shot list and screenshot instructions.
+
+## Hosted preview
+
+The GitHub Pages build uses the same explorer and fetches public commit and tree data directly from GitHub. It retrieves source at the selected commit and analyzes up to 24 files automatically in the browser with Tree-sitter WebAssembly. Opening an eligible file also analyzes that file. The preview uses GitHub’s anonymous request quota. The Docker build provides the FastAPI engine, optional token and Redis, and JavaScript and TypeScript workspace alias resolution.
+
+To build or preview the GitHub Pages variant locally, set `VITE_HOSTED_PREVIEW=true`, run `npm run build` in `frontend/`, and serve the `frontend/dist/` directory. The [deployment workflow](.github/workflows/pages.yml) sets the correct base path and publishes from `main` with GitHub Actions. Enable **GitHub Actions** as the Pages source when using the workflow in a fork.
+
+The bundled example includes source from Click under its [BSD-3-Clause license](frontend/public/examples/click/LICENSE.txt). The export is reproducible from a local Click Git checkout with `uv run --locked python -m repoverse.export_example /path/to/click ../frontend/public/examples/click` from `backend/`.
 
 ## Share a view
 
