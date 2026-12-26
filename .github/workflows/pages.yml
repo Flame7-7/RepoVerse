@@ -49,3 +49,18 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify the public site
+        env:
+          PREVIEW_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          base="${PREVIEW_URL%/}"
+          html="$(curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 --max-time 10 "$base/")"
+          grep -q 'Every codebase is a universe' <<< "$html"
+          entry="$(grep -oE 'src="[^"]*/assets/index-[^"]+\.js"' <<< "$html" | head -n 1 | cut -d '"' -f 2)"
+          origin="$(cut -d / -f 1-3 <<< "$base")"
+          curl --fail --silent --show-error --max-time 10 "$origin$entry" > /dev/null
+          curl --fail --silent --show-error --max-time 10 "$base/examples/click/graph.json" |
+            jq -e '.repository.full_name == "pallets/click" and (.nodes | length > 1)'
+          curl --fail --silent --show-error --max-time 10 "$base/examples/click/sources.json" |
+            jq -e '.["src/click/core.py"].source | length > 0'
