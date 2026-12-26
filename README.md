@@ -53,6 +53,8 @@ The GitHub Pages build uses the same explorer and fetches public commit and tree
 
 To build or preview the GitHub Pages variant locally, set `VITE_HOSTED_PREVIEW=true`, run `npm run build` in `frontend/`, and serve the `frontend/dist/` directory. The [deployment workflow](.github/workflows/pages.yml) sets the correct base path and publishes from `main` with GitHub Actions. Enable **GitHub Actions** as the Pages source when using the workflow in a fork.
 
+For Vercel, import the repository with `frontend` as the root directory. The build uses `/api/github-repository` to fetch and cache public directory trees for ten minutes. Add a read-only GitHub token as the sensitive, server-side `GITHUB_TOKEN` environment variable and redeploy to enable authenticated requests. The function also works anonymously. If it is unavailable or GitHub limits its requests, the browser tries GitHub directly. Source files still come from GitHub at the chosen commit, and the browser handles parsing.
+
 The bundled example includes source from Click under its [BSD-3-Clause license](frontend/public/examples/click/LICENSE.txt). The export is reproducible from a local Click Git checkout with `uv run --locked python -m repoverse.export_example /path/to/click ../frontend/public/examples/click` from `backend/`.
 
 ## Share a view

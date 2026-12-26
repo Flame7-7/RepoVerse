@@ -1,5 +1,6 @@
 import type { Analysis, FileAnalysis, FileSource, Graph, GraphNode } from './api'
-import { buildBrowserGraph, comparePaths, MAX_SOURCE_BYTES, type TreeEntry } from './browserGraph'
+import { comparePaths, MAX_SOURCE_BYTES } from './browserGraph'
+import { fetchPublicGraph, GitHubTreeError, rateLimitError } from './githubTree'
 import { repositorySlug } from './repositoryUrl'
 
 const github = 'https://api.github.com'
@@ -19,8 +20,6 @@ function requireSlug(url: string) {
   return slug
 }
 
-const isSha = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value)
-
 async function githubRequest(url: string, signal: AbortSignal) {
   const timeout = AbortSignal.timeout(12_000)
   let response: Response
@@ -32,10 +31,7 @@ async function githubRequest(url: string, signal: AbortSignal) {
     throw new Error('Could not reach GitHub. Try again or open the bundled Click example.')
   }
   if (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')) {
-    const reset = Number(response.headers.get('x-ratelimit-reset'))
-    const retry = Number(response.headers.get('retry-after')) || (reset ? reset - Date.now() / 1000 : 0)
-    const when = retry > 0 ? ` Retry in about ${Math.ceil(retry / 60)} min.` : ''
-    throw new Error(`GitHub's request limit was reached.${when} You can still open the bundled Click example.`)
+    throw rateLimitError(response)
   }
   if (response.status === 404) throw new Error('GitHub could not find this public repository or file.')
   if (response.status === 409) throw new Error('This GitHub repository does not have a commit yet.')
@@ -43,26 +39,31 @@ async function githubRequest(url: string, signal: AbortSignal) {
   return response
 }
 
+async function hostedGraph(slug: string, signal: AbortSignal): Promise<Graph | null> {
+  if (import.meta.env.VITE_GITHUB_REPOSITORY_API !== 'true') return null
+  try {
+    const query = new URLSearchParams({ repo: slug.toLowerCase() })
+    const response = await fetch(`/api/github-repository?${query}`, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(18_000)]),
+    })
+    if (response.headers.get('x-repoverse-repository') !== '1') return null
+    const body = await response.json()
+    if (response.ok) return body as Graph
+    if ([400, 404, 409].includes(response.status) && body?.error?.message) {
+      throw new GitHubTreeError(response.status, body.error.message)
+    }
+    return null
+  } catch (error) {
+    if (signal.aborted || error instanceof GitHubTreeError) throw error
+    return null
+  }
+}
+
 export async function openBrowserRepository(url: string, signal: AbortSignal) {
   const slug = requireSlug(url)
-  const endpoint = `${github}/repos/${slug}`
-  const metadata: { private: boolean; visibility: string; default_branch: string; full_name: string } =
-    await (await githubRequest(endpoint, signal)).json()
-  const canonical = repositorySlug(`https://github.com/${metadata.full_name}`)
-  if (metadata.private !== false || metadata.visibility !== 'public' || !canonical || !metadata.default_branch) {
-    throw new Error('Only public GitHub repositories can be explored.')
-  }
-  const data: { sha: string; commit: { tree: { sha: string } } } =
-    await (await githubRequest(`${endpoint}/commits/${encodeURIComponent(metadata.default_branch)}`, signal)).json()
-  const treeSha = data.commit?.tree?.sha
-  if (!isSha(data.sha) || !isSha(treeSha)) throw new Error('GitHub returned an invalid commit.')
-  const tree: { tree: TreeEntry[]; truncated: boolean } =
-    await (await githubRequest(`${endpoint}/git/trees/${treeSha}?recursive=1`, signal)).json()
-  if (!Array.isArray(tree.tree)) throw new Error('GitHub returned an invalid file tree.')
-  const graph = buildBrowserGraph({ name: canonical.split('/')[1], full_name: canonical,
-    default_branch: metadata.default_branch, revision: data.sha, url: `https://github.com/${canonical}` },
-    tree.tree, tree.truncated)
-  saveBounded(revisions, `${slug.toLowerCase()}@${data.sha}`, {
+  const graph = await hostedGraph(slug, signal)
+    ?? await fetchPublicGraph(slug, (path) => githubRequest(`${github}${path}`, signal))
+  saveBounded(revisions, `${slug.toLowerCase()}@${graph.repository.revision}`, {
     graph, files: new Map(graph.nodes.filter((node) => node.kind === 'file').map((node) => [node.path, node])),
   }, 5)
   return graph
