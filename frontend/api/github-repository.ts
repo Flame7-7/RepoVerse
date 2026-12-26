@@ -1,5 +1,5 @@
-import { fetchPublicGraph, GitHubTreeError, rateLimitError } from '../src/githubTree'
-import { repositorySlug } from '../src/repositoryUrl'
+import { fetchPublicGraph, GitHubTreeError, rateLimitError } from '../src/githubTree.js'
+import { repositorySlug } from '../src/repositoryUrl.js'
 
 const routeHeader = { 'X-RepoVerse-Repository': '1' }
 const noStore = { ...routeHeader, 'Cache-Control': 'no-store' }

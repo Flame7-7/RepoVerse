@@ -1,5 +1,5 @@
-import { buildBrowserGraph, type TreeEntry } from './browserGraph'
-import { repositorySlug } from './repositoryUrl'
+import { buildBrowserGraph, type TreeEntry } from './browserGraph.js'
+import { repositorySlug } from './repositoryUrl.js'
 
 export class GitHubTreeError extends Error {
   constructor(readonly status: number, message: string, readonly retryAfter = 0) {
